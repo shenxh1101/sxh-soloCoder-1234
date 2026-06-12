@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>密码破解模拟 - 密码学教育游戏</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="top-bar">
+            <div class="logo">
+                <span class="logo-icon">🔐</span>
+                <h1>密码破解实验室</h1>
+            </div>
+            <div class="top-bar-right">
+                <div class="points-display">
+                    <span class="points-label">积分</span>
+                    <span id="points" class="points-value">0</span>
+                </div>
+                <button id="btn-reset" class="btn btn-ghost" title="重置游戏">🔄 重置</button>
+                <button id="btn-save" class="btn btn-secondary" title="保存进度">💾 保存</button>
+            </div>
+        </header>
+
+        <nav class="level-nav">
+            <div class="level-nav-inner">
+                <div class="level-nav-label">关卡选择：</div>
+                <div id="level-buttons" class="level-buttons"></div>
+                <button id="btn-create-challenge" class="btn btn-primary btn-small">✏️ 自定义挑战</button>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <section class="left-panel">
+                <div class="card level-info-card">
+                    <div class="card-header">
+                        <h2 id="level-title">关卡 1：入门 Base64</h2>
+                        <div id="level-difficulty" class="difficulty">
+                            <span class="difficulty-label">难度</span>
+                            <span class="difficulty-stars">⭐</span>
+                        </div>
+                    </div>
+                    <p id="level-description" class="level-description"></p>
+                </div>
+
+                <div class="card cipher-card">
+                    <div class="card-header">
+                        <h3>📜 密文</h3>
+                        <button id="btn-copy-cipher" class="btn btn-ghost btn-small">📋 复制</button>
+                    </div>
+                    <div id="ciphertext" class="ciphertext"></div>
+                </div>
+
+                <div class="card tools-card">
+                    <div class="card-header">
+                        <h3>🛠️ 解密工具</h3>
+                    </div>
+                    
+                    <div class="tool-tabs">
+                        <button class="tool-tab active" data-tab="base64">Base64</button>
+                        <button class="tool-tab" data-tab="rot13">ROT13</button>
+                        <button class="tool-tab" data-tab="caesar">凯撒</button>
+                        <button class="tool-tab" data-tab="xor">异或</button>
+                        <button class="tool-tab" data-tab="vigenere">维吉尼亚</button>
+                        <button class="tool-tab" data-tab="substitution">替换</button>
+                    </div>
+
+                    <div class="tool-panels">
+                        <div class="tool-panel active" id="panel-base64">
+                            <p class="tool-description">直接对密文进行 Base64 解码。</p>
+                            <button class="btn btn-primary btn-decrypt" data-method="base64">🔓 Base64 解码</button>
+                        </div>
+
+                        <div class="tool-panel" id="panel-rot13">
+                            <p class="tool-description">ROT13：字母表旋转 13 位。</p>
+                            <button class="btn btn-primary btn-decrypt" data-method="rot13">🔓 ROT13 解码</button>
+                        </div>
+
+                        <div class="tool-panel" id="panel-caesar">
+                            <p class="tool-description">凯撒密码：字母按固定偏移量移动。</p>
+                            <div class="input-group">
+                                <label>偏移量 (0-25)</label>
+                                <input type="number" id="caesar-shift" min="0" max="25" value="3" class="input-number">
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary btn-decrypt" data-method="caesar">🔓 凯撒解码</button>
+                                <button id="btn-brute-caesar" class="btn btn-secondary">⚡ 暴力破解 (25次尝试)</button>
+                            </div>
+                            <div id="brute-caesar-results" class="brute-results"></div>
+                        </div>
+
+                        <div class="tool-panel" id="panel-xor">
+                            <p class="tool-description">异或密码：使用密钥对每个字符进行异或运算。</p>
+                            <div class="input-group">
+                                <label>密钥</label>
+                                <input type="text" id="xor-key" placeholder="输入密钥..." class="input-text">
+                            </div>
+                            <button class="btn btn-primary btn-decrypt" data-method="xor">🔓 异或解码</button>
+                            <div id="xor-attempts" class="attempts-info">剩余尝试次数：<span id="xor-attempts-left">10</span></div>
+                        </div>
+
+                        <div class="tool-panel" id="panel-vigenere">
+                            <p class="tool-description">维吉尼亚密码：使用关键词作为密钥，多表替换。</p>
+                            <div class="input-group">
+                                <label>关键词密钥</label>
+                                <input type="text" id="vigenere-key" placeholder="输入关键词..." class="input-text">
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary btn-decrypt" data-method="vigenere">🔓 维吉尼亚解码</button>
+                                <button id="btn-ioc" class="btn btn-secondary">📊 重合指数</button>
+                            </div>
+                            <div id="ioc-result" class="info-box"></div>
+                            <div id="vigenere-attempts" class="attempts-info">剩余尝试次数：<span id="vigenere-attempts-left">15</span></div>
+                        </div>
+
+                        <div class="tool-panel" id="panel-substitution">
+                            <p class="tool-description">替换密码：每个字母独立映射。建立字母映射表来解密。</p>
+                            <div class="btn-group">
+                                <button id="btn-frequency" class="btn btn-secondary">📊 频率分析</button>
+                            </div>
+                            <div class="substitution-mapper">
+                                <div class="mapper-label">密文字母 → 明文字母</div>
+                                <div id="mapper-grid" class="mapper-grid"></div>
+                            </div>
+                            <div class="input-group">
+                                <label>或直接输入完整密钥 (26字母，关键词模式)</label>
+                                <input type="text" id="substitution-keyword" placeholder="输入关键词..." class="input-text">
+                                <button id="btn-apply-keyword" class="btn btn-secondary btn-small">应用关键词</button>
+                            </div>
+                            <button class="btn btn-primary btn-decrypt" data-method="substitution">🔓 应用映射解码</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card attempt-card">
+                    <div class="card-header">
+                        <h3>✏️ 提交答案</h3>
+                    </div>
+                    <textarea id="decryption-attempt" class="attempt-textarea" placeholder="在此输入你的解密结果..."></textarea>
+                    <div class="attempt-actions">
+                        <button id="btn-submit" class="btn btn-primary btn-large">✅ 提交答案</button>
+                        <button id="btn-hint" class="btn btn-warning">💡 获取提示 (消耗 <span id="hint-cost">10</span> 积分)</button>
+                    </div>
+                    <div id="hint-display" class="hint-display"></div>
+                </div>
+            </section>
+
+            <aside class="right-panel">
+                <div class="card frequency-card" id="frequency-panel" style="display:none;">
+                    <div class="card-header">
+                        <h3>📊 频率分析</h3>
+                        <button id="btn-close-frequency" class="btn btn-ghost btn-small">✕</button>
+                    </div>
+                    <div id="frequency-content" class="frequency-content"></div>
+                </div>
+
+                <div class="card timeline-card">
+                    <div class="card-header">
+                        <h3>⏱️ 破译时间线</h3>
+                        <button id="btn-clear-timeline" class="btn btn-ghost btn-small">清空</button>
+                    </div>
+                    <div id="timeline" class="timeline">
+                        <div class="timeline-empty">暂无操作记录</div>
+                    </div>
+                </div>
+
+                <div class="card encyclopedia-card">
+                    <div class="card-header">
+                        <h3>📚 密码学小百科</h3>
+                    </div>
+                    <div class="encyclopedia-tabs">
+                        <button class="encyclopedia-tab active" data-algo="base64">Base64</button>
+                        <button class="encyclopedia-tab" data-algo="rot13">ROT13</button>
+                        <button class="encyclopedia-tab" data-algo="caesar">凯撒</button>
+                        <button class="encyclopedia-tab" data-algo="vigenere">维吉尼亚</button>
+                        <button class="encyclopedia-tab" data-algo="xor">异或</button>
+                        <button class="encyclopedia-tab" data-algo="substitution">替换</button>
+                    </div>
+                    <div id="encyclopedia-content" class="encyclopedia-content"></div>
+                </div>
+            </aside>
+        </main>
+
+        <div id="custom-challenge-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>✏️ 创建自定义挑战</h2>
+                    <button id="btn-close-modal" class="btn btn-ghost btn-small">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="input-group">
+                        <label>明文消息</label>
+                        <textarea id="custom-plaintext" class="input-textarea" placeholder="输入你想加密的消息..."></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label>加密方式</label>
+                        <select id="custom-method" class="input-select">
+                            <option value="base64">Base64 编码</option>
+                            <option value="rot13">ROT13</option>
+                            <option value="caesar">凯撒密码</option>
+                            <option value="vigenere">维吉尼亚密码</option>
+                            <option value="xor">简单异或</option>
+                            <option value="substitution">替换密码</option>
+                        </select>
+                    </div>
+                    <div class="input-group" id="custom-key-group">
+                        <label id="custom-key-label">密钥 (可选)</label>
+                        <input type="text" id="custom-key" class="input-text" placeholder="输入密钥...">
+                    </div>
+                    <div class="btn-group">
+                        <button id="btn-generate-challenge" class="btn btn-primary">🔐 生成挑战</button>
+                    </div>
+                    <div id="custom-result" class="custom-result"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-modal" class="modal">
+            <div class="modal-content result-modal">
+                <div id="result-icon" class="result-icon">✅</div>
+                <h2 id="result-title">恭喜解密成功！</h2>
+                <p id="result-message"></p>
+                <div id="result-plaintext" class="result-plaintext"></div>
+                <div class="result-actions">
+                    <button id="btn-next-level" class="btn btn-primary">下一关 →</button>
+                    <button id="btn-replay" class="btn btn-secondary">再玩一次</button>
+                    <button id="btn-close-result" class="btn btn-ghost">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script src="crypto.js"></script>
+    <script src="levels.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
